@@ -1,0 +1,15 @@
+# Render Blueprint: deploys ECUQ as a free web service.
+# Render deploys automatically when a commit on main passes CI checks.
+services:
+  - type: web
+    name: ecuq
+    runtime: python
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9

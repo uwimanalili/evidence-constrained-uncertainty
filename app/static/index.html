@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECUQ: Evidence-Constrained Uncertainty Qualification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1f4;
+    --surface: #ffffff;
+    --ink: #1c2733;
+    --muted: #556270;
+    --line: #cfd6de;
+    --admissible: #2e7d5b;
+    --conditional: #a8690f;
+    --unresolved: #5b6b7c;
+    --unjustified: #b03a2e;
+    --focus: #2f5d9c;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141a21;
+      --surface: #1c242d;
+      --ink: #e4e9ee;
+      --muted: #9aa7b4;
+      --line: #33404d;
+      --admissible: #5cbf8f;
+      --conditional: #e0a64a;
+      --unresolved: #9aa9b8;
+      --unjustified: #ec7b6e;
+      --focus: #7fa8e0;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header, main { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 36px; padding-bottom: 20px; }
+  h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 650; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; max-width: 34ch; }
+  .lede { color: var(--muted); max-width: 68ch; margin: 0; }
+  .links { margin-top: 12px; font-size: .95rem; }
+  .links a { color: var(--focus); margin-right: 18px; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 28px;
+    padding-bottom: 48px;
+  }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 20px; }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  select, textarea, button { font: inherit; color: inherit; }
+  select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 4px; background: var(--paper);
+  }
+  textarea {
+    width: 100%; min-height: 360px; padding: 10px; resize: vertical;
+    font: 13px/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--paper);
+    white-space: pre; overflow: auto;
+  }
+  .scenario-note { color: var(--muted); font-size: .95rem; margin: 8px 0 0; }
+  button {
+    margin-top: 14px; padding: 10px 18px; border: 0; border-radius: 4px;
+    background: var(--ink); color: var(--paper); font-weight: 600; cursor: pointer;
+  }
+  button:hover { opacity: .9; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .error {
+    color: var(--unjustified); border-left: 3px solid var(--unjustified);
+    padding: 6px 10px; margin-top: 12px; white-space: pre-wrap;
+  }
+  .verdicts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  @media (max-width: 520px) { .verdicts { grid-template-columns: repeat(2, 1fr); } }
+  .verdict { border-top: 4px solid var(--c); padding: 8px 4px 0; }
+  .verdict strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-size: 1.8rem; line-height: 1; color: var(--c); }
+  .verdict span { font-size: .9rem; color: var(--muted); }
+  .result { border-top: 1px solid var(--line); padding: 14px 0; }
+  .result-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .result h3 { margin: 0; font-size: 1.05rem; }
+  .status {
+    font-weight: 600; font-size: .9rem; color: var(--c);
+    border: 1.5px solid var(--c); border-radius: 3px; padding: 1px 8px;
+  }
+  .result p { margin: 6px 0; color: var(--muted); }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--focus); font-size: .95rem; }
+  .trace { margin: 8px 0 0; padding-left: 18px; font-size: .95rem; }
+  .trace li { margin-bottom: 6px; }
+  .notes { font-size: .95rem; margin: 0 0 16px; padding-left: 18px; }
+  .notes li { margin-bottom: 4px; }
+  .empty { color: var(--muted); }
+  .s-admissible { --c: var(--admissible); }
+  .s-conditional { --c: var(--conditional); }
+  .s-unresolved { --c: var(--unresolved); }
+  .s-unjustified { --c: var(--unjustified); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Which uncertainty representations does your evidence justify?</h1>
+  <p class="lede">
+    ECUQ checks each candidate representation against the data-quality evidence
+    you actually have. A representation is only marked admissible when every
+    assumption it relies on is supported by valid evidence.
+  </p>
+  <p class="links"><a href="/docs">API documentation</a><a href="/representations">Evidence requirements (JSON)</a></p>
+</header>
+<main>
+  <section aria-labelledby="input-title">
+    <h2 id="input-title">Evidence</h2>
+    <label for="scenario">Start from a synthetic scenario</label>
+    <select id="scenario"></select>
+    <p class="scenario-note" id="scenario-note"></p>
+    <label for="payload">Assessment request (editable JSON)</label>
+    <textarea id="payload" spellcheck="false"></textarea>
+    <button id="run" type="button">Assess evidence</button>
+    <div id="error" class="error" role="alert" hidden></div>
+  </section>
+  <section aria-labelledby="result-title" aria-live="polite">
+    <h2 id="result-title">Qualification results</h2>
+    <div id="results"><p class="empty">Choose a scenario or edit the evidence, then select “Assess evidence”.</p></div>
+  </section>
+</main>
+<script>
+const STATUSES = ["admissible", "conditional", "unresolved", "unjustified"];
+const LABELS = {
+  admissible: "Admissible", conditional: "Conditional",
+  unresolved: "Unresolved", unjustified: "Unjustified"
+};
+const els = {
+  scenario: document.getElementById("scenario"),
+  note: document.getElementById("scenario-note"),
+  payload: document.getElementById("payload"),
+  run: document.getElementById("run"),
+  error: document.getElementById("error"),
+  results: document.getElementById("results")
+};
+let scenarios = [];
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+function nice(key) { return key.replace(/_/g, " "); }
+function showError(message) { els.error.textContent = message; els.error.hidden = false; }
+
+async function loadScenarios() {
+  const response = await fetch("/scenarios");
+  scenarios = await response.json();
+  els.scenario.innerHTML = scenarios
+    .map(s => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");
+  selectScenario(scenarios[0].id);
+}
+
+function selectScenario(id) {
+  const scenario = scenarios.find(s => s.id === id);
+  els.note.textContent = scenario.description;
+  els.payload.value = JSON.stringify(scenario.request, null, 2);
+}
+
+function formatValidationError(detail) {
+  if (!Array.isArray(detail)) return JSON.stringify(detail);
+  return detail.map(d => `${d.loc.join(" → ")}: ${d.msg}`).join("\n");
+}
+
+async function assess() {
+  els.error.hidden = true;
+  let body;
+  try { body = JSON.parse(els.payload.value); }
+  catch (e) { showError("The request is not valid JSON: " + e.message); return; }
+
+  const response = await fetch("/assess", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    showError("The request was rejected:\n" + formatValidationError(data.detail));
+    return;
+  }
+  render(data);
+}
+
+function render(data) {
+  const counts = STATUSES.map(s => `
+    <div class="verdict s-${s}"><strong>${data.summary[s].length}</strong><span>${LABELS[s]}</span></div>`).join("");
+
+  const notes = [
+    ...data.conflicts.map(c => `<li>${esc(c)}</li>`),
+    ...data.limitations.map(l => `<li>Limitation: ${esc(l)}</li>`)
+  ];
+
+  const rows = data.results.map(r => `
+    <div class="result s-${r.status}">
+      <div class="result-head">
+        <h3>${esc(nice(r.representation))}</h3>
+        <span class="status">${LABELS[r.status]}</span>
+      </div>
+      <p>${esc(r.explanation)}</p>
+      ${r.warnings.map(w => `<p>${esc(w)}</p>`).join("")}
+      <details>
+        <summary>Assumption trace (${r.assessments.length})</summary>
+        <ul class="trace">
+          ${r.assessments.map(a => `<li><strong>${esc(nice(a.assumption_key))}</strong>: ${esc(a.support)}. ${esc(a.explanation)}</li>`).join("")}
+        </ul>
+      </details>
+    </div>`).join("");
+
+  els.results.innerHTML = `
+    <div class="verdicts">${counts}</div>
+    ${notes.length ? `<ul class="notes">${notes.join("")}</ul>` : ""}
+    ${rows}`;
+}
+
+els.scenario.addEventListener("change", e => selectScenario(e.target.value));
+els.run.addEventListener("click", () => assess().catch(e => showError("Could not reach the service: " + e.message)));
+loadScenarios().catch(e => showError("Could not load scenarios: " + e.message));
+</script>
+</body>
+</html>

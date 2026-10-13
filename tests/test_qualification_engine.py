@@ -2,6 +2,7 @@ import pytest
 
 from app.models.qualification import QualificationStatus
 from app.models.uncertainty import UncertaintyRepresentation
+from app.services.assumption_registry import AssumptionRegistry
 from app.services.qualification_engine import QualificationEngine
 
 
@@ -89,6 +90,162 @@ def test_semantic_alternatives_are_admissible_when_both_definitions_exist(
             "definition_a": "All registered cases",
             "definition_b": "Laboratory-confirmed cases",
         },
+    )
+
+    assert result.status == QualificationStatus.ADMISSIBLE
+
+
+# --- Evidence validity: present but invalid evidence must not pass ------
+
+
+@pytest.mark.parametrize(
+    ("representation", "evidence"),
+    [
+        (
+            UncertaintyRepresentation.GAUSSIAN,
+            {
+                "distributional_form": "gaussian",
+                "estimated_mean": 10,
+                "estimated_standard_deviation": -5,
+            },
+        ),
+        (
+            UncertaintyRepresentation.GAUSSIAN,
+            {
+                "distributional_form": "banana",
+                "estimated_mean": "x",
+                "estimated_standard_deviation": "y",
+            },
+        ),
+        (
+            UncertaintyRepresentation.SEMANTIC_ALTERNATIVES,
+            {"definition_a": "cases", "definition_b": "cases"},
+        ),
+        (
+            UncertaintyRepresentation.TEMPORAL_INTERVAL,
+            {"age": -14, "change_rate_bound": -1},
+        ),
+    ],
+)
+def test_invalid_evidence_is_unjustified(
+    engine: QualificationEngine,
+    representation: UncertaintyRepresentation,
+    evidence: dict,
+) -> None:
+    result = engine.qualify(representation, evidence=evidence)
+
+    assert result.status == QualificationStatus.UNJUSTIFIED
+
+
+@pytest.mark.parametrize(
+    ("representation", "evidence"),
+    [
+        (
+            UncertaintyRepresentation.SEMANTIC_ALTERNATIVES,
+            {"definition_a": "", "definition_b": "   "},
+        ),
+        (
+            UncertaintyRepresentation.EMPIRICAL_DISTRIBUTION,
+            {"historical_observations": [], "comparability_basis": ""},
+        ),
+    ],
+)
+def test_empty_evidence_counts_as_missing(
+    engine: QualificationEngine,
+    representation: UncertaintyRepresentation,
+    evidence: dict,
+) -> None:
+    result = engine.qualify(representation, evidence=evidence)
+
+    assert result.status == QualificationStatus.UNRESOLVED
+    assert result.assessments[0].missing_evidence_keys == set(evidence)
+
+
+def test_valid_evidence_for_every_representation_is_admissible(
+    engine: QualificationEngine,
+) -> None:
+    valid = {
+        UncertaintyRepresentation.GAUSSIAN: {
+            "distributional_form": "normal",
+            "estimated_mean": 0,
+            "estimated_standard_deviation": 1,
+        },
+        UncertaintyRepresentation.EMPIRICAL_DISTRIBUTION: {
+            "historical_observations": [1, 2, 3, 4, 5],
+            "comparability_basis": "Same reporting process.",
+        },
+        UncertaintyRepresentation.BOUNDED_INTERVAL: {
+            "lower_bound": 0,
+            "upper_bound": 1,
+        },
+        UncertaintyRepresentation.SEMANTIC_ALTERNATIVES: {
+            "definition_a": "A",
+            "definition_b": "B",
+        },
+        UncertaintyRepresentation.TEMPORAL_INTERVAL: {
+            "age": 3,
+            "change_rate_bound": 0.1,
+        },
+    }
+
+    for representation, evidence in valid.items():
+        result = engine.qualify(representation, evidence=evidence)
+        assert result.status == QualificationStatus.ADMISSIBLE, representation
+
+
+def test_invalid_assessment_explains_the_problem(
+    engine: QualificationEngine,
+) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.GAUSSIAN,
+        evidence={
+            "distributional_form": "gaussian",
+            "estimated_mean": 10,
+            "estimated_standard_deviation": -5,
+        },
+    )
+
+    parameter_assessment = next(
+        a for a in result.assessments if a.assumption_key == "parameter_estimation"
+    )
+    assert "greater than zero" in parameter_assessment.explanation
+
+
+def test_unused_contradictions_are_warned_not_applied(
+    engine: QualificationEngine,
+) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 0, "upper_bound": 1},
+        contradicted_evidence_keys={"typo_key"},
+    )
+
+    assert result.status == QualificationStatus.ADMISSIBLE
+    assert "typo_key" in result.warnings[0]
+
+
+def test_unused_contradiction_warnings_can_be_suppressed(
+    engine: QualificationEngine,
+) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 0, "upper_bound": 1},
+        contradicted_evidence_keys={"typo_key"},
+        report_unused_contradictions=False,
+    )
+
+    assert result.warnings == []
+
+
+def test_assumption_without_validator_relies_on_presence_only() -> None:
+    class NoValidatorRegistry(AssumptionRegistry):
+        def validator_for(self, representation, assumption_key):  # noqa: ANN001
+            return None
+
+    engine = QualificationEngine(NoValidatorRegistry())
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 100, "upper_bound": 0},
     )
 
     assert result.status == QualificationStatus.ADMISSIBLE

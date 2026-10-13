@@ -3,6 +3,15 @@ from app.models.uncertainty import (
     RepresentationRequirements,
     UncertaintyRepresentation,
 )
+from app.services.validators import (
+    EvidenceValidator,
+    validate_bounds,
+    validate_comparable_history,
+    validate_distributional_form,
+    validate_gaussian_parameters,
+    validate_semantic_alternatives,
+    validate_temporal_dynamics,
+)
 
 
 class AssumptionRegistry:
@@ -10,11 +19,17 @@ class AssumptionRegistry:
     uncertainty representations.
 
     The registry does not decide whether a representation is admissible.
-    It exposes the assumptions that the qualification engine must assess.
+    It exposes the assumptions that the qualification engine must assess
+    and, for each assumption, the validator that checks whether the
+    supplied evidence is internally valid (Registry + Strategy patterns).
+
+    Adding a new representation means adding one entry here; the
+    qualification engine does not change.
     """
 
     def __init__(self) -> None:
         self._requirements = self._build_default_registry()
+        self._validators = self._build_default_validators()
 
     def get(
         self,
@@ -26,6 +41,35 @@ class AssumptionRegistry:
         self,
     ) -> list[UncertaintyRepresentation]:
         return list(self._requirements.keys())
+
+    def validator_for(
+        self,
+        representation: UncertaintyRepresentation,
+        assumption_key: str,
+    ) -> EvidenceValidator | None:
+        """Return the validator for one assumption, if one is registered."""
+        return self._validators.get((representation, assumption_key))
+
+    @staticmethod
+    def _build_default_validators() -> dict[
+        tuple[UncertaintyRepresentation, str],
+        EvidenceValidator,
+    ]:
+        rep = UncertaintyRepresentation
+        return {
+            (rep.GAUSSIAN, "distributional_form"): validate_distributional_form,
+            (rep.GAUSSIAN, "parameter_estimation"): validate_gaussian_parameters,
+            (rep.EMPIRICAL_DISTRIBUTION, "comparable_history"): (
+                validate_comparable_history
+            ),
+            (rep.BOUNDED_INTERVAL, "defensible_bounds"): validate_bounds,
+            (rep.SEMANTIC_ALTERNATIVES, "known_alternatives"): (
+                validate_semantic_alternatives
+            ),
+            (rep.TEMPORAL_INTERVAL, "temporal_dynamics"): (
+                validate_temporal_dynamics
+            ),
+        }
 
     @staticmethod
     def _build_default_registry() -> dict[

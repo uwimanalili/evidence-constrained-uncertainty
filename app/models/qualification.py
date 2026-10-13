@@ -40,3 +40,10 @@ class QualificationResult(BaseModel):
     status: QualificationStatus
     assessments: list[AssumptionAssessment]
     explanation: str
+    warnings: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Non-blocking notices, such as contradicted evidence keys "
+            "that this representation does not use."
+        ),
+    )

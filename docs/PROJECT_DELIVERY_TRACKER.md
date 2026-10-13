@@ -10,65 +10,30 @@ The tracker will be updated throughout development so that the repository, proje
 
 | Area | Current Evidence | Location | Status | Next Action |
 |---|---|---|---|---|
-| Source repository | GitHub repository established with incremental commits | Repository root | In Progress | Continue committing tested development increments |
-| Development environment | Python 3.11 environment and project dependencies established | `requirements.txt` | Complete | Maintain dependencies as implementation evolves |
-| Application foundation | FastAPI service with root and health endpoints | `app/main.py` | Complete | Begin core ECUQ functionality |
-| Automated tests | Root and health endpoint tests implemented and passing | `tests/test_main.py` | In Progress | Expand tests alongside each new feature |
-| Project planning | GitHub Project established with sprint structure | GitHub Project | In Progress | Keep tasks and sprint status aligned with actual work |
-| Sprint documentation | Documentation location established | `docs/sprints/` | In Progress | Record sprint goals, completed work, review results and remaining work |
-| System architecture | Initial ECUQ architecture defined conceptually | `docs/architecture/` | In Progress | Document components and design decisions as they are implemented |
-| Core evidence model | Requirements identified | `app/` | Not Started | Implement structured representation of data-quality evidence |
-| Assumption registry | Concept defined | `app/` | Not Started | Define assumptions required by supported uncertainty representations |
-| Qualification engine | Four qualification outcomes defined | `app/` | Not Started | Implement admissibility evaluation and reasoning trace |
-| Testing strategy | Initial API tests established | `tests/`, `docs/testing/` | In Progress | Add unit, integration, edge-case and failure-path testing |
-| Continuous integration | Not implemented yet | `.github/workflows/` | Not Started | Configure automated checks for repository changes |
-| Evaluation | Evaluation area established | `docs/evaluation/` | Not Started | Define scenarios, metrics and reproducible experiments |
-| Deployment | Application currently runs locally | — | Not Started | Select and configure deployment approach |
-| Technical documentation | Documentation structure established | `docs/` | In Progress | Document architecture, testing, deployment and key design decisions |
-| README | Initial project description available | `README.md` | In Progress | Add setup, usage, testing, architecture and project links |
-| Final demonstration | Not prepared yet | — | Not Started | Prepare demonstration after the implementation is stable |
+| Source repository | Incremental commits across three sprints | Repository root | Complete | Share with `quantic-grader` |
+| Development environment | Python 3.11; runtime and development dependencies separated | `requirements.txt`, `requirements-dev.txt` | Complete | None |
+| Application foundation | FastAPI service with root and health endpoints | `app/main.py` | Complete | None |
+| Core evidence model | Completeness, staleness and semantic inconsistency evidence | `app/models/evidence.py` | Complete | None |
+| Assumption registry | Five representations with assumptions and validators | `app/services/assumption_registry.py`, `app/services/validators.py` | Complete | None |
+| Qualification engine | Four outcomes with traceable assessments; generic decision rule | `app/services/qualification_engine.py` | Complete | None |
+| Evidence adapter | Structured evidence connected to the engine; conflict detection | `app/services/evidence_adapter.py` | Complete | None |
+| API | Discovery, qualification, assessment and scenario endpoints | `app/main.py` | Complete | None |
+| User interface | Browser interface with synthetic scenarios | `app/static/index.html` | Complete | None |
+| Automated tests | 103 tests, 100% line and branch coverage | `tests/` | Complete | Keep extending with new features |
+| Continuous integration | Ruff linting, tests and enforced coverage on every push | `.github/workflows/ci.yml` | Complete | None |
+| Deployment | Render free web service; deploys after CI passes | `render.yaml` | In Progress | Connect repository to Render and add live URL to README |
+| Project planning | Sprint structure and user stories | Task board, `docs/sprints/` | In Progress | Confirm all items are marked done and add board link to README |
+| Sprint documentation | Sprints 1 to 3 recorded | `docs/sprints/` | Complete | Fill in sprint dates |
+| Design and testing document | Architecture, patterns, deployment costs, testing | `docs/DESIGN_AND_TESTING.md` | Complete | None |
+| README | Overview, links, setup, testing, CI/CD | `README.md` | In Progress | Replace link placeholders |
+| Final demonstration | Script prepared | — | Not Started | Record 15 to 20 minute video |
 
 ## Current Development Baseline
 
-The following functionality has been implemented and verified:
-
-- ECUQ repository and local development environment established.
-- Python 3.11.6 is being used for development.
-- FastAPI application initialized.
-- Root endpoint implemented.
-- Health-check endpoint implemented.
-- Interactive API documentation available when the application is running locally.
-- Automated testing configured with pytest.
-- Root endpoint test passes.
-- Health endpoint test passes.
-- Latest verified test run: 2 tests passed.
-- Implemented application and testing changes have been committed and pushed to GitHub.
-
-## Planned Core Workflow
-
-The intended ECUQ workflow is:
-
-Data-quality evidence  
-→ evidence model  
-→ candidate uncertainty representation  
-→ required assumptions  
-→ qualification decision  
-→ traceable explanation
-
-The qualification decision will distinguish between:
-
-- `ADMISSIBLE`
-- `CONDITIONAL`
-- `UNRESOLVED`
-- `UNJUSTIFIED`
-
-The implementation will initially focus on three different forms of data-quality evidence:
-
-1. Completeness
-2. Staleness
-3. Semantic inconsistency
-
-These cases were selected because they represent different uncertainty problems rather than variations of the same defect.
+- 103 automated tests passing, with 100% line and branch coverage.
+- Lint clean (Ruff).
+- All four qualification outcomes demonstrated by synthetic scenarios.
+- All five uncertainty representations validated beyond key presence.
 
 ## Working Principle
 

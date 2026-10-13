@@ -1,5 +1,3 @@
-
-import math
 from typing import Any
 
 from app.models.qualification import (
@@ -8,12 +6,29 @@ from app.models.qualification import (
     QualificationResult,
     QualificationStatus,
 )
-from app.models.uncertainty import UncertaintyRepresentation
+from app.models.uncertainty import (
+    AssumptionRequirement,
+    UncertaintyRepresentation,
+)
 from app.services.assumption_registry import AssumptionRegistry
+from app.services.validators import is_present
 
 
 class QualificationEngine:
-    """Assess whether evidence supports a proposed uncertainty representation."""
+    """Assess whether evidence supports a proposed uncertainty representation.
+
+    For every assumption registered for the representation, the engine
+    applies the same three-step rule:
+
+    1. A required evidence key explicitly marked as contradicted makes the
+       assumption UNSUPPORTED.
+    2. Otherwise, a missing (or empty) required key makes it UNKNOWN.
+    3. Otherwise, the assumption's registered validator runs; a reported
+       problem makes it UNSUPPORTED, and a clean result makes it SUPPORTED.
+
+    The engine contains no representation-specific logic: that lives in
+    the AssumptionRegistry and its validators.
+    """
 
     def __init__(self, registry: AssumptionRegistry | None = None) -> None:
         self.registry = registry or AssumptionRegistry()
@@ -23,59 +38,21 @@ class QualificationEngine:
         representation: UncertaintyRepresentation,
         evidence: dict[str, Any],
         contradicted_evidence_keys: set[str] | None = None,
+        report_unused_contradictions: bool = True,
     ) -> QualificationResult:
         requirements = self.registry.get(representation)
         contradicted = contradicted_evidence_keys or set()
 
         available_keys = {
-            key for key, value in evidence.items()
-            if value is not None
+            key for key, value in evidence.items() if is_present(value)
         }
 
-        assessments: list[AssumptionAssessment] = []
-
-        for assumption in requirements.assumptions:
-            required = assumption.required_evidence_keys
-            missing = required - available_keys
-            contradicted_required = required & contradicted
-
-            if contradicted_required:
-                support = EvidenceSupport.UNSUPPORTED
-                explanation = (
-                    "Required evidence is explicitly contradicted: "
-                    + ", ".join(sorted(contradicted_required))
-                    + "."
-                )
-            elif missing:
-                support = EvidenceSupport.UNKNOWN
-                explanation = (
-                    f"Evidence is insufficient to assess '{assumption.key}'. "
-                    "Missing: " + ", ".join(sorted(missing)) + "."
-                )
-            else:
-                support = EvidenceSupport.SUPPORTED
-                explanation = (
-                    "All required evidence keys are available for "
-                    f"'{assumption.key}'."
-                )
-
-                if representation.value == "bounded_interval":
-                    validation_error = self._validate_interval(evidence)
-
-                    if validation_error:
-                        support = EvidenceSupport.UNSUPPORTED
-                        explanation = validation_error
-
-            assessments.append(
-                AssumptionAssessment(
-                    assumption_key=assumption.key,
-                    support=support,
-                    required_evidence_keys=required,
-                    available_evidence_keys=required & available_keys,
-                    missing_evidence_keys=missing,
-                    explanation=explanation,
-                )
+        assessments = [
+            self._assess(
+                representation, assumption, evidence, available_keys, contradicted
             )
+            for assumption in requirements.assumptions
+        ]
 
         status = self._derive_status(assessments)
 
@@ -84,33 +61,80 @@ class QualificationEngine:
             status=status,
             assessments=assessments,
             explanation=self._overall_explanation(status),
+            warnings=(
+                self._unused_contradiction_warnings(
+                    requirements.assumptions, contradicted
+                )
+                if report_unused_contradictions
+                else []
+            ),
+        )
+
+    def _assess(
+        self,
+        representation: UncertaintyRepresentation,
+        assumption: AssumptionRequirement,
+        evidence: dict[str, Any],
+        available_keys: set[str],
+        contradicted: set[str],
+    ) -> AssumptionAssessment:
+        required = assumption.required_evidence_keys
+        missing = required - available_keys
+        contradicted_required = required & contradicted
+
+        if contradicted_required:
+            support = EvidenceSupport.UNSUPPORTED
+            explanation = (
+                "Required evidence is explicitly contradicted: "
+                + ", ".join(sorted(contradicted_required))
+                + "."
+            )
+        elif missing:
+            support = EvidenceSupport.UNKNOWN
+            explanation = (
+                f"Evidence is insufficient to assess '{assumption.key}'. "
+                "Missing: " + ", ".join(sorted(missing)) + "."
+            )
+        else:
+            validator = self.registry.validator_for(
+                representation, assumption.key
+            )
+            problem = validator(evidence) if validator else None
+
+            if problem:
+                support = EvidenceSupport.UNSUPPORTED
+                explanation = problem
+            else:
+                support = EvidenceSupport.SUPPORTED
+                explanation = (
+                    "All required evidence is available and valid for "
+                    f"'{assumption.key}'."
+                )
+
+        return AssumptionAssessment(
+            assumption_key=assumption.key,
+            support=support,
+            required_evidence_keys=required,
+            available_evidence_keys=required & available_keys,
+            missing_evidence_keys=missing,
+            explanation=explanation,
         )
 
     @staticmethod
-    def _validate_interval(evidence: dict[str, Any]) -> str | None:
-        lower = evidence["lower_bound"]
-        upper = evidence["upper_bound"]
-
-        for name, value in (
-            ("lower_bound", lower),
-            ("upper_bound", upper),
-        ):
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
-            ):
-                return (
-                    f"Invalid interval: {name} must be a finite number."
-                )
-
-        if lower > upper:
-            return (
-                "Invalid interval: lower_bound must be less than "
-                "or equal to upper_bound."
-            )
-
-        return None
+    def _unused_contradiction_warnings(
+        assumptions: list[AssumptionRequirement],
+        contradicted: set[str],
+    ) -> list[str]:
+        used_keys = set().union(
+            *(assumption.required_evidence_keys for assumption in assumptions)
+        )
+        unused = contradicted - used_keys
+        if not unused:
+            return []
+        return [
+            "Contradicted evidence keys not used by this representation "
+            "were ignored: " + ", ".join(sorted(unused)) + "."
+        ]
 
     @staticmethod
     def _derive_status(

@@ -43,7 +43,9 @@ class QualityEvidence(BaseModel):
 
     supporting_observations: list[str] = Field(
         default_factory=list,
-        description="Additional observations supporting interpretation of the evidence.",
+        description=(
+            "Additional observations supporting interpretation of the evidence."
+        ),
     )
 
     source: EvidenceSource
@@ -51,4 +53,12 @@ class QualityEvidence(BaseModel):
     limitations: list[str] = Field(
         default_factory=list,
         description="Known limitations of the available evidence.",
+    )
+
+    contradicts: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Evidence keys that this evidence explicitly contradicts "
+            "(for example, a normality test that rejected 'distributional_form')."
+        ),
     )
