@@ -1,3 +1,5 @@
+
+import math
 from typing import Any
 
 from app.models.qualification import (
@@ -11,9 +13,7 @@ from app.services.assumption_registry import AssumptionRegistry
 
 
 class QualificationEngine:
-    """Evaluates whether available evidence satisfies the evidential
-    obligations of a candidate uncertainty representation.
-    """
+    """Assess whether evidence supports a proposed uncertainty representation."""
 
     def __init__(self, registry: AssumptionRegistry | None = None) -> None:
         self.registry = registry or AssumptionRegistry()
@@ -26,9 +26,9 @@ class QualificationEngine:
     ) -> QualificationResult:
         requirements = self.registry.get(representation)
         contradicted = contradicted_evidence_keys or set()
+
         available_keys = {
-            key
-            for key, value in evidence.items()
+            key for key, value in evidence.items()
             if value is not None
         }
 
@@ -46,20 +46,25 @@ class QualificationEngine:
                     + ", ".join(sorted(contradicted_required))
                     + "."
                 )
-            elif not missing:
+            elif missing:
+                support = EvidenceSupport.UNKNOWN
+                explanation = (
+                    f"Evidence is insufficient to assess '{assumption.key}'. "
+                    "Missing: " + ", ".join(sorted(missing)) + "."
+                )
+            else:
                 support = EvidenceSupport.SUPPORTED
                 explanation = (
                     "All required evidence keys are available for "
                     f"'{assumption.key}'."
                 )
-            else:
-                support = EvidenceSupport.UNKNOWN
-                explanation = (
-                    "Evidence is insufficient to assess "
-                    f"'{assumption.key}'. Missing: "
-                    + ", ".join(sorted(missing))
-                    + "."
-                )
+
+                if representation.value == "bounded_interval":
+                    validation_error = self._validate_interval(evidence)
+
+                    if validation_error:
+                        support = EvidenceSupport.UNSUPPORTED
+                        explanation = validation_error
 
             assessments.append(
                 AssumptionAssessment(
@@ -80,6 +85,32 @@ class QualificationEngine:
             assessments=assessments,
             explanation=self._overall_explanation(status),
         )
+
+    @staticmethod
+    def _validate_interval(evidence: dict[str, Any]) -> str | None:
+        lower = evidence["lower_bound"]
+        upper = evidence["upper_bound"]
+
+        for name, value in (
+            ("lower_bound", lower),
+            ("upper_bound", upper),
+        ):
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                return (
+                    f"Invalid interval: {name} must be a finite number."
+                )
+
+        if lower > upper:
+            return (
+                "Invalid interval: lower_bound must be less than "
+                "or equal to upper_bound."
+            )
+
+        return None
 
     @staticmethod
     def _derive_status(
@@ -116,8 +147,8 @@ class QualificationEngine:
                 "the candidate representation."
             ),
             QualificationStatus.UNJUSTIFIED: (
-                "At least one required evidential obligation is explicitly "
-                "contradicted."
+                "At least one required evidential obligation is "
+                "contradicted or invalid."
             ),
         }
 
