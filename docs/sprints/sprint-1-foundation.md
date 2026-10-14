@@ -1,6 +1,6 @@
 # Sprint 1: Foundation and vertical slice
 
-**Dates:** REPLACE (start date) to REPLACE (end date)
+**Dates:** 9 October 2026 to 10 October 2026
 
 ## Sprint goal
 
