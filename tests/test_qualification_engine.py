@@ -249,3 +249,54 @@ def test_assumption_without_validator_relies_on_presence_only() -> None:
     )
 
     assert result.status == QualificationStatus.ADMISSIBLE
+
+
+# --- Next steps: what would make a representation admissible -------------
+
+
+def test_admissible_result_has_no_next_steps(engine: QualificationEngine) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 0, "upper_bound": 1},
+    )
+
+    assert result.next_steps == []
+
+
+def test_missing_evidence_becomes_provide_step(engine: QualificationEngine) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 0},
+    )
+
+    assert result.next_steps == ["Provide evidence for defensible bounds: upper_bound."]
+
+
+def test_contradicted_evidence_becomes_resolve_step(
+    engine: QualificationEngine,
+) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 0, "upper_bound": 1},
+        contradicted_evidence_keys={"upper_bound"},
+    )
+
+    assert result.assessments[0].contradicted_evidence_keys == {"upper_bound"}
+    assert result.next_steps[0].startswith("Resolve the contradicted evidence")
+    assert "upper_bound" in result.next_steps[0]
+
+
+def test_invalid_evidence_becomes_correct_step(engine: QualificationEngine) -> None:
+    result = engine.qualify(
+        UncertaintyRepresentation.BOUNDED_INTERVAL,
+        evidence={"lower_bound": 10, "upper_bound": 1},
+    )
+
+    assert result.next_steps[0].startswith("Correct the evidence for defensible bounds")
+    assert "lower_bound must be less than" in result.next_steps[0]
+
+
+def test_one_next_step_per_unmet_assumption(engine: QualificationEngine) -> None:
+    result = engine.qualify(UncertaintyRepresentation.GAUSSIAN, evidence={})
+
+    assert len(result.next_steps) == 2

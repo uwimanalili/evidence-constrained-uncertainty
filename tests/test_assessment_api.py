@@ -86,6 +86,17 @@ def test_assess_reports_conflicts_and_summary() -> None:
     assert all(result["warnings"] == [] for result in body["results"])
 
 
+def test_assess_results_include_next_steps() -> None:
+    scenario = client.get("/scenarios/completeness").json()
+    body = client.post("/assess", json=scenario["request"]).json()
+    steps = {r["representation"]: r["next_steps"] for r in body["results"]}
+
+    assert steps["bounded_interval"] == []
+    assert steps["gaussian"] == [
+        "Provide evidence for distributional form: distributional_form."
+    ]
+
+
 def test_assess_subset_of_representations() -> None:
     response = client.post(
         "/assess",
@@ -127,3 +138,5 @@ def test_user_interface_is_served() -> None:
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "Assess evidence" in response.text
+    assert "Download report" in response.text
+    assert "Evidence map" in response.text

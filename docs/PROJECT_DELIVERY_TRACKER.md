@@ -18,10 +18,11 @@ The tracker will be updated throughout development so that the repository, proje
 | Qualification engine | Four outcomes with traceable assessments; generic decision rule | `app/services/qualification_engine.py` | Complete | None |
 | Evidence adapter | Structured evidence connected to the engine; conflict detection | `app/services/evidence_adapter.py` | Complete | None |
 | API | Discovery, qualification, assessment and scenario endpoints | `app/main.py` | Complete | None |
-| User interface | Browser interface with synthetic scenarios | `app/static/index.html` | Complete | None |
-| Automated tests | 103 tests, 100% line and branch coverage | `tests/` | Complete | Keep extending with new features |
+| User interface | Browser interface with scenarios, evidence map, next steps and report download | `app/static/index.html` | Complete | None |
+| Reporting | Downloadable Markdown assessment report | `app/services/report.py` | Complete | None |
+| Automated tests | 116 tests, 100% line and branch coverage | `tests/` | Complete | Keep extending with new features |
 | Continuous integration | Ruff linting, tests and enforced coverage on every push | `.github/workflows/ci.yml` | Complete | None |
-| Deployment | Render free web service; deploys after CI passes | `render.yaml` | In Progress | Connect repository to Render and add live URL to README |
+| Deployment | Live on Render free web service; deploys after CI passes | `render.yaml` | Complete | None |
 | Project planning | Sprint structure and user stories | Task board, `docs/sprints/` | In Progress | Confirm all items are marked done and add board link to README |
 | Sprint documentation | Sprints 1 to 3 recorded | `docs/sprints/` | Complete | Fill in sprint dates |
 | Design and testing document | Architecture, patterns, deployment costs, testing | `docs/DESIGN_AND_TESTING.md` | Complete | None |
@@ -30,7 +31,7 @@ The tracker will be updated throughout development so that the repository, proje
 
 ## Current Development Baseline
 
-- 103 automated tests passing, with 100% line and branch coverage.
+- 116 automated tests passing, with 100% line and branch coverage.
 - Lint clean (Ruff).
 - All four qualification outcomes demonstrated by synthetic scenarios.
 - All five uncertainty representations validated beyond key presence.

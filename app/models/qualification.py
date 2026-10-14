@@ -30,6 +30,7 @@ class AssumptionAssessment(BaseModel):
     required_evidence_keys: set[str] = Field(default_factory=set)
     available_evidence_keys: set[str] = Field(default_factory=set)
     missing_evidence_keys: set[str] = Field(default_factory=set)
+    contradicted_evidence_keys: set[str] = Field(default_factory=set)
     explanation: str
 
 
@@ -40,6 +41,13 @@ class QualificationResult(BaseModel):
     status: QualificationStatus
     assessments: list[AssumptionAssessment]
     explanation: str
+    next_steps: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Actions that would move this representation towards "
+            "admissibility, derived from the assessment trace."
+        ),
+    )
     warnings: list[str] = Field(
         default_factory=list,
         description=(

@@ -61,6 +61,7 @@ class QualificationEngine:
             status=status,
             assessments=assessments,
             explanation=self._overall_explanation(status),
+            next_steps=self._next_steps(assessments),
             warnings=(
                 self._unused_contradiction_warnings(
                     requirements.assumptions, contradicted
@@ -117,8 +118,40 @@ class QualificationEngine:
             required_evidence_keys=required,
             available_evidence_keys=required & available_keys,
             missing_evidence_keys=missing,
+            contradicted_evidence_keys=contradicted_required,
             explanation=explanation,
         )
+
+    @staticmethod
+    def _next_steps(assessments: list[AssumptionAssessment]) -> list[str]:
+        """Turn each unmet assumption into a concrete action.
+
+        Missing evidence becomes "provide ..."; contradicted evidence becomes
+        "resolve ..."; invalid evidence becomes "correct ...". An admissible
+        result has no next steps.
+        """
+        steps: list[str] = []
+        for assessment in assessments:
+            name = assessment.assumption_key.replace("_", " ")
+            if assessment.support == EvidenceSupport.UNKNOWN:
+                steps.append(
+                    f"Provide evidence for {name}: "
+                    + ", ".join(sorted(assessment.missing_evidence_keys))
+                    + "."
+                )
+            elif assessment.support == EvidenceSupport.UNSUPPORTED:
+                if assessment.contradicted_evidence_keys:
+                    steps.append(
+                        f"Resolve the contradicted evidence for {name} ("
+                        + ", ".join(sorted(assessment.contradicted_evidence_keys))
+                        + "), or choose a representation that does not rely on it."
+                    )
+                else:
+                    steps.append(
+                        f"Correct the evidence for {name}. "
+                        + assessment.explanation
+                    )
+        return steps
 
     @staticmethod
     def _unused_contradiction_warnings(

@@ -21,8 +21,8 @@ outcomes, with a full assumption-by-assumption trace:
 
 | | |
 |---|---|
-| Live application | **https://REPLACE-WITH-RENDER-URL.onrender.com/ui** |
-| Interactive API docs | **https://REPLACE-WITH-RENDER-URL.onrender.com/docs** |
+| Live application | **https://ecuq.onrender.com/ui** |
+| Interactive API docs | **https://ecuq.onrender.com/docs** |
 | Agile task board | **REPLACE-WITH-GITHUB-PROJECT-OR-TRELLO-LINK** |
 | Design and testing document | [docs/DESIGN_AND_TESTING.md](docs/DESIGN_AND_TESTING.md) |
 | Sprint records | [docs/sprints/](docs/sprints/) |
@@ -39,6 +39,10 @@ outcomes, with a full assumption-by-assumption trace:
 - Detects conflicting evidence from different sources and reports it instead
   of silently picking a value.
 - Explains every decision with a traceable assessment of each assumption.
+- Recommends next steps: for every representation that is not admissible, states
+  exactly which evidence to provide, resolve or correct.
+- Evidence map: a visual grid showing each assumption's support at a glance.
+- Downloadable Markdown assessment report for audit trails and sharing.
 - Browser interface with four synthetic scenarios, plus full REST API.
 
 ## Architecture
@@ -54,12 +58,14 @@ app/
   scenarios.py             Synthetic demonstration scenarios
   models/                  Pydantic domain and API models
   services/
+    assessment_service.py  Assess all representations from evidence records
     evidence_adapter.py    QualityEvidence records -> evidence profile
+    report.py              Markdown assessment report
     qualification_engine.py  Generic decision rule
     assumption_registry.py   Assumptions and validators per representation
     validators.py          Evidence validity checks
   static/index.html        Browser interface
-tests/                     103 automated tests (100% coverage)
+tests/                     116 automated tests (100% coverage)
 ```
 
 ## API overview
@@ -70,6 +76,7 @@ tests/                     103 automated tests (100% coverage)
 | GET | `/representations/{name}` | Requirements for one representation |
 | POST | `/qualify` | Qualify one representation against evidence keys |
 | POST | `/assess` | Qualify all representations against evidence records |
+| POST | `/assess/report` | Download the assessment as a Markdown report |
 | GET | `/scenarios` | Synthetic demonstration scenarios |
 | GET | `/ui` | Browser interface |
 | GET | `/health` | Health check |

@@ -8,7 +8,7 @@ the services layer and returns results. All qualification logic lives in
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.models.api import (
     AssessmentRequest,
@@ -16,15 +16,16 @@ from app.models.api import (
     QualificationRequest,
     Scenario,
 )
-from app.models.qualification import QualificationResult, QualificationStatus
+from app.models.qualification import QualificationResult
 from app.models.uncertainty import (
     RepresentationRequirements,
     UncertaintyRepresentation,
 )
 from app.scenarios import SCENARIOS, get_scenario
+from app.services.assessment_service import AssessmentService
 from app.services.assumption_registry import AssumptionRegistry
-from app.services.evidence_adapter import build_profile
 from app.services.qualification_engine import QualificationEngine
+from app.services.report import render_markdown
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -39,6 +40,7 @@ app = FastAPI(
 
 registry = AssumptionRegistry()
 qualification_engine = QualificationEngine(registry)
+assessment_service = AssessmentService(registry, qualification_engine)
 
 
 @app.get("/", tags=["service"])
@@ -114,35 +116,26 @@ def assess_evidence(request: AssessmentRequest) -> AssessmentResponse:
     (conflicting values become contradictions), then every requested
     representation is qualified against that profile.
     """
-    profile = build_profile(request.evidence)
-    candidates = request.representations or registry.supported_representations()
+    return assessment_service.assess(request)
 
-    results = [
-        qualification_engine.qualify(
-            representation=candidate,
-            evidence=profile.evidence,
-            contradicted_evidence_keys=profile.contradicted_evidence_keys,
-            # Contradictions here describe the whole evidence profile, so
-            # per-representation "unused key" warnings would only be noise.
-            report_unused_contradictions=False,
-        )
-        for candidate in candidates
-    ]
 
-    summary: dict[QualificationStatus, list[UncertaintyRepresentation]] = {
-        status: [] for status in QualificationStatus
-    }
-    for result in results:
-        summary[result.status].append(result.representation)
-
-    return AssessmentResponse(
-        evidence_keys=profile.evidence,
-        contradicted_evidence_keys=profile.contradicted_evidence_keys,
-        conflicts=profile.conflicts,
-        limitations=profile.limitations,
-        sources=profile.sources,
-        results=results,
-        summary=summary,
+@app.post(
+    "/assess/report",
+    tags=["qualification"],
+    response_class=Response,
+    responses={200: {"content": {"text/markdown": {}}}},
+)
+def assessment_report(request: AssessmentRequest) -> Response:
+    """Return the assessment as a downloadable Markdown report."""
+    report = render_markdown(assessment_service.assess(request))
+    return Response(
+        content=report,
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": (
+                'attachment; filename="ecuq-assessment-report.md"'
+            )
+        },
     )
 
 
