@@ -1,6 +1,6 @@
 # Sprint 3: Evidence validation, usability and delivery
 
-**Dates:** REPLACE (start date) to REPLACE (end date)
+**Dates:** 13 October 2026 to 14 October 2026
 
 ## Sprint goal
 
