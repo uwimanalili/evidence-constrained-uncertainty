@@ -1,6 +1,6 @@
 # Sprint 2: Qualification core
 
-**Dates:** REPLACE (start date) to REPLACE (end date)
+**Dates:** 10 October 2026 to 13 October 2026
 
 ## Sprint goal
 
