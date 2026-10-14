@@ -23,7 +23,7 @@ outcomes, with a full assumption-by-assumption trace:
 |---|---|
 | Live application | **https://ecuq.onrender.com/ui** |
 | Interactive API docs | **https://ecuq.onrender.com/docs** |
-| Agile task board | **REPLACE-WITH-GITHUB-PROJECT-OR-TRELLO-LINK** |
+| Agile task board | **https://github.com/users/uwimanalili/projects/1** (private; access granted to quantic-grader) |
 | Design and testing document | [docs/DESIGN_AND_TESTING.md](docs/DESIGN_AND_TESTING.md) |
 | Sprint records | [docs/sprints/](docs/sprints/) |
 | Delivery tracker | [docs/PROJECT_DELIVERY_TRACKER.md](docs/PROJECT_DELIVERY_TRACKER.md) |
@@ -50,7 +50,7 @@ outcomes, with a full assumption-by-assumption trace:
 Layered FastAPI service: API → evidence adapter → qualification engine →
 assumption registry with per-assumption validators (Registry and Strategy
 patterns). See [docs/DESIGN_AND_TESTING.md](docs/DESIGN_AND_TESTING.md) for the
-full design, patterns, deployment options and testing.
+full design, patterns, deployment options, and testing.
 
 ```
 app/
