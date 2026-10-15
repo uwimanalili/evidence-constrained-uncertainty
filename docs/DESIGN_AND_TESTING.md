@@ -1,6 +1,6 @@
 # ECUQ Design and Testing Document
 
-Evidence-Constrained Uncertainty Qualification (ECUQ), version 1.0.0
+Evidence-Constrained Uncertainty Qualification (ECUQ)
 
 This document explains the design and architecture decisions behind ECUQ, the
 patterns used and why, the recommended deployment options with their relative
