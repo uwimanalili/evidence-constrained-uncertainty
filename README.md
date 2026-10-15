@@ -116,6 +116,13 @@ python -m pytest -v --cov --cov-report=term-missing
   every push and pull request to `main`. Coverage below 95% fails the build.
 - **CD:** Render deploys from `render.yaml` and only deploys commits on `main`
   whose CI checks have passed.
+  
+## Team and roles
+
+This is an individual capstone project. I, Liliane Uwimana, held every Scrum role:
+Product Owner (user stories and priorities), Scrum Master (sprint planning and
+the task board), developer, and Code Owner (reviewing and approving all changes
+to `main`).
 
 ## Project management
 
