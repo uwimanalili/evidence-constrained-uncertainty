@@ -15,7 +15,7 @@ outcomes, with a full assumption-by-assumption trace:
 | **admissible** | Every assumption is supported by present, valid evidence. |
 | **conditional** | Some assumptions are supported; others lack evidence. |
 | **unresolved** | Not enough evidence to justify or reject. |
-| **unjustified** | An assumption is contradicted or its evidence is invalid. |
+| **unjustified** | An assumption is contradicted, or its evidence is invalid. |
 
 ## Project links
 
@@ -23,7 +23,7 @@ outcomes, with a full assumption-by-assumption trace:
 |---|---|
 | Live application | **https://ecuq.onrender.com/ui** |
 | Interactive API docs | **https://ecuq.onrender.com/docs** |
-| Agile task board | **https://github.com/users/uwimanalili/projects/1** (private; access granted to quantic-grader) |
+| Agile task board | **https://github.com/users/uwimanalili/projects/1** (private; I have granted access to quantic-grader only) |
 | Design and testing document | [docs/DESIGN_AND_TESTING.md](docs/DESIGN_AND_TESTING.md) |
 | Sprint records | [docs/sprints/](docs/sprints/) |
 | Delivery tracker | [docs/PROJECT_DELIVERY_TRACKER.md](docs/PROJECT_DELIVERY_TRACKER.md) |
@@ -40,7 +40,7 @@ outcomes, with a full assumption-by-assumption trace:
   of silently picking a value.
 - Explains every decision with a traceable assessment of each assumption.
 - Recommends next steps: for every representation that is not admissible, states
-  exactly which evidence to provide, resolve or correct.
+  exactly which evidence to provide, resolve, or correct.
 - Evidence map: a visual grid showing each assumption's support at a glance.
 - Downloadable Markdown assessment report for audit trails and sharing.
 - Browser interface with four synthetic scenarios, plus full REST API.
