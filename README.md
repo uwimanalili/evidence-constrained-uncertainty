@@ -1,5 +1,13 @@
 # ECUQ: Evidence-Constrained Uncertainty Qualification
 
+## Why this matters
+
+In health information systems, a monthly figure is often published before every facility has reported, and it can change weeks later. Dashboards rarely say whether the data behind a number can support the confidence shown with it. ECUQ asks that question first: given the evidence on completeness, timeliness and consistency, which ways of expressing uncertainty are actually justified?
+
+This project is the starting point for my planned PhD research on evidence-based confidence for decisions in low-resource health systems.
+
+## What ECUQ does
+
 ECUQ is a web service that decides which uncertainty representations
 (Gaussian, empirical distribution, bounded interval, semantic alternatives,
 temporal interval) are justified by the data-quality evidence actually
